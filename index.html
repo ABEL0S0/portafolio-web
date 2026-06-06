@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Abel Avila · Terminal Portfolio</title>
+  <!--
+  ╔══════════════════════════════════════════════════════════════════╗
+  ║  TERMINAL PORTFOLIO v2.0                                       ║
+  ║  Author : Abel Avila                                           ║
+  ║  Uso    : Escribe "help" y presiona Enter                      ║
+  ║                                                                ║
+  ║  ✎ PERSONALIZACIÓN RÁPIDA:                                     ║
+  ║  1. Busca  «SECTION: CONFIG»  para datos personales            ║
+  ║  2. Busca  «SECTION: PROJECTS» para proyectos                  ║
+  ║  3. Busca  «SECTION: CERTS»    para certificaciones            ║
+  ║  4. Busca  «SECTION: CONTACT»  para contacto                   ║
+  ╚══════════════════════════════════════════════════════════════════╝
+  -->
+  <style>
+    /* ===== RESET ===== */
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+    /* ===== VARIABLES ===== */
+    :root {
+      --bg: #0a0a0a;
+      --surface: #0d0d0d;
+      --border: #1a3a1a;
+      --green: #00ff00;
+      --green-dim: #0a6e0a;
+      --cyan: #55ffff;
+      --white: #c0c0c0;
+      --gray: #777;
+      --yellow: #ffcc00;
+      --red: #ff4444;
+      --font: 'Fira Code', 'Courier New', 'Consolas', monospace;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--white);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      /* subtle matrix grid */
+      background-image:
+        linear-gradient(rgba(0,255,0,0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,255,0,0.02) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+
+    /* ===== SCROLLBAR ===== */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--green-dim); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--green); }
+
+    /* ===== TERMINAL SHELL ===== */
+    .terminal {
+      max-width: 1000px;
+      width: 100%;
+      height: 90vh;
+      max-height: 800px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      box-shadow:
+        0 0 40px rgba(0,255,0,0.05),
+        inset 0 0 60px rgba(0,0,0,0.5);
+      overflow: hidden;
+    }
+
+    /* ===== TITLE BAR ===== */
+    .terminal-titlebar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      background: #111;
+      border-bottom: 1px solid var(--border);
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .terminal-titlebar .dots {
+      display: flex;
+      gap: 7px;
+    }
+
+    .terminal-titlebar .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .dot.red    { background: #ff5f56; }
+    .dot.yellow { background: #ffbd2e; }
+    .dot.green  { background: #27c93f; }
+
+    .terminal-titlebar .title {
+      color: var(--gray);
+      font-size: 13px;
+      margin-left: 12px;
+    }
+
+    /* ===== OUTPUT AREA ===== */
+    .terminal-output {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      font-size: 14px;
+      line-height: 1.5;
+      scroll-behavior: smooth;
+    }
+
+    /* cada bloque de salida */
+    .terminal-output > div {
+      margin-bottom: 2px;
+    }
+
+    /* ===== PROMPT LINE (output histórico) ===== */
+    .line-prompt {
+      color: var(--green);
+      word-break: break-all;
+    }
+
+    .line-prompt .user     { color: var(--green); }
+    .line-prompt .at       { color: var(--white); }
+    .line-prompt .host     { color: var(--cyan); }
+    .line-prompt .sep      { color: var(--gray); }
+    .line-prompt .path     { color: var(--cyan); }
+    .line-prompt .sigil    { color: var(--green); }
+
+    /* ===== COMMAND TEXT (lo que el usuario tecleó) ===== */
+    .line-command {
+      color: var(--white);
+      margin-left: 0;
+    }
+
+    /* ===== OUTPUT TEXT ===== */
+    .line-output             { color: var(--white); }
+    .line-output.green       { color: var(--green); }
+    .line-output.cyan        { color: var(--cyan); }
+    .line-output.gray        { color: var(--gray); }
+    .line-output.yellow      { color: var(--yellow); }
+    .line-output.red         { color: var(--red); }
+
+    .line-output .hl         { color: var(--green); font-weight: 600; }
+    .line-output .hl-cyan    { color: var(--cyan); }
+    .line-output .hl-gray    { color: var(--gray); }
+
+    /* tablas inline (ls) */
+    .ls-row {
+      display: flex;
+      gap: 6px 20px;
+      flex-wrap: wrap;
+      padding: 2px 0;
+    }
+    .ls-row .perms  { color: var(--gray); min-width: 30px; }
+    .ls-row .links  { color: var(--gray); min-width: 18px; }
+    .ls-row .owner  { color: var(--cyan); min-width: 70px; }
+    .ls-row .group  { color: var(--cyan); min-width: 70px; }
+    .ls-row .size   { color: var(--yellow); min-width: 40px; text-align: right; }
+    .ls-row .mtime  { color: var(--gray); min-width: 100px; }
+    .ls-row .name   { color: var(--green); }
+
+    /* ===== ASCII art ===== */
+    .ascii-art {
+      color: var(--green);
+      font-size: 12px;
+      line-height: 1.15;
+      white-space: pre;
+      overflow-x: auto;
+    }
+
+    /* ===== CERTIFICATIONS ===== */
+    .cert-line {
+      padding: 3px 0 3px 12px;
+      border-left: 2px solid var(--green-dim);
+      margin: 4px 0;
+    }
+    .cert-line .name   { color: var(--green); }
+    .cert-line .issuer { color: var(--cyan); }
+    .cert-line .year   { color: var(--gray); }
+
+    /* ===== PING OUTPUT ===== */
+    .ping-line  { color: var(--white); padding: 1px 0; font-size: 13px; }
+    .ping-label { color: var(--cyan); }
+    .ping-arrow { color: var(--green); }
+
+    /* ===== HELP TABLE ===== */
+    .help-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 2px 24px;
+      margin: 4px 0;
+    }
+    .help-grid .cmd { color: var(--green); }
+    .help-grid .desc { color: var(--gray); }
+
+    /* ===== NEOFETCH ===== */
+    .neofetch-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 2px 20px;
+      margin: 4px 0;
+    }
+    .neofetch-grid .key { color: var(--cyan); }
+    .neofetch-grid .val { color: var(--white); }
+
+    /* ===== INPUT LINE ===== */
+    .terminal-input-line {
+      display: flex;
+      align-items: center;
+      padding: 8px 16px;
+      background: #0a0a0a;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+      gap: 6px;
+    }
+
+    .terminal-input-line .prompt-static {
+      color: var(--green);
+      white-space: nowrap;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .terminal-input-line .prompt-static .user     { color: var(--green); }
+    .terminal-input-line .prompt-static .at       { color: var(--white); }
+    .terminal-input-line .prompt-static .host     { color: var(--cyan); }
+    .terminal-input-line .prompt-static .sep      { color: var(--gray); }
+    .terminal-input-line .prompt-static .path     { color: var(--cyan); }
+    .terminal-input-line .prompt-static .sigil    { color: var(--green); }
+
+    .terminal-input-line #terminal-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--white);
+      font-family: var(--font);
+      font-size: 14px;
+      caret-color: var(--green);
+    }
+
+    .terminal-input-line #terminal-input::placeholder {
+      color: #333;
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 700px) {
+      body { padding: 8px; }
+      .terminal { height: 94vh; max-height: none; border-radius: 6px; }
+      .terminal-output { padding: 10px; font-size: 13px; }
+      .terminal-input-line { padding: 6px 10px; }
+      .terminal-input-line .prompt-static { font-size: 12px; }
+      .ascii-art { font-size: 8px; }
+      .ls-row { gap: 2px 10px; font-size: 12px; }
+      .help-grid { gap: 1px 12px; font-size: 13px; }
+      .terminal-titlebar .title { font-size: 11px; }
+      .terminal-titlebar { padding: 8px 12px; }
+      .terminal-titlebar .dot { width: 10px; height: 10px; }
+    }
+
+    @media (max-width: 480px) {
+      .terminal-output { padding: 8px; font-size: 12px; }
+      .ascii-art { font-size: 6px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="terminal" id="terminal">
+
+  <!-- Title Bar -->
+  <div class="terminal-titlebar">
+    <div class="dots">
+      <span class="dot red"></span>
+      <span class="dot yellow"></span>
+      <span class="dot green"></span>
+    </div>
+    <span class="title">abel@portfolio: ~ — Terminal Portfolio</span>
+  </div>
+
+  <!-- Output -->
+  <div class="terminal-output" id="terminal-output"></div>
+
+  <!-- Input -->
+  <div class="terminal-input-line">
+    <span class="prompt-static">
+      <span class="user">abel</span><span class="at">@</span><span class="host">portfolio</span><span class="sep">:</span><span class="path">~</span><span class="sigil"> $ </span>
+    </span>
+    <input
+      type="text"
+      id="terminal-input"
+      placeholder="Escribe 'help' y presiona Enter..."
+      autofocus
+      spellcheck="false"
+      autocomplete="off"
+    />
+  </div>
+
+</div>
+
+<script>
+  // ================================================================
+  //  ✎  SECTION: CONFIG  —  DATOS PERSONALES
+  //  Modifica todo esto con tu información.
+  // ================================================================
+
+  const CONFIG = {
+    name        : 'Abel Avila',
+    title       : 'Machine Learning Enthusiast, AI Explorer, Embedded System Developer',
+    bio         : [
+      'Former student at PUCE,',
+      'Interested in Machine Learning and Artificial Intelligence.',
+      'Focused on software development and scalable applications,',
+      'Love working with microcontrollers and embedded systems.'
+    ],
+    email       : 'avilaospinabel@gmail.com',
+    githubUser  : 'ABEL0S0',
+    linkedinUser: 'abel-roberson-avila-ospina-706051366',
+    website     : '',
+    location    : 'Ecuador',
+    company     : 'Freelance / Beginer',
+    asciiArt: [
+      '  ╔══════════════════════════════╗',
+      ' ║ CODE • LEARN • BUILD • REPEAT  ║',
+      '  ╚══════════════════════════════╝'
+    ]
+  };
+
+  // ================================================================
+  //  ✎  SECTION: PROJECTS  —  Lista de proyectos
+  // ================================================================
+
+  const PROJECTS = [
+    {
+      name: 'mini-clinica',
+      perms: '-rwxr-xr-x',
+      owner: 'abel',
+      group: 'dev',
+      size: 2841,
+      desc: 'This is a mini medical appointment management project',
+      tech: 'React Native · Expo · TypeScript · Node.js · SQLite',
+      url: 'https://github.com/ABEL0S0/mini-clinica.git'
+    },
+    {
+      name: 'Play With Emotions',
+      perms: '-rw-r--r--',
+      owner: 'abel',
+      group: 'sec',
+      size: 15230,
+      desc: 'An interactive educational platform that helps children and teenagers recognize and understand basic and complex emotions through educational games. The application has two profiles: students who enroll in courses using a code and play games, and teachers who create courses, assign games, and track progress.',
+      tech: 'Next.js · React · PrimeReact',
+      url: 'https://github.com/ABEL0S0/play-with-emotions-app.git'
+    },
+    {
+      name: 'Project-virtualization',
+      perms: '-rw-r--r--',
+      owner: 'abel',
+      group: 'infra',
+      size: 4302,
+      desc: 'A management system for a dental clinic, consisting of a REST backend in Spring Boot and a frontend in React + Vite, orchestrated with Docker Compose. It allows for the management of patients, technical records, and odontograms with canvas-based drawing.',
+      tech: 'Docker · MySql · Java · JavaScript',
+      url: 'https://github.com/ABEL0S0/Project-virtualization.git'
+    }
+  ];
+
+  // ================================================================
+  //  ✎  SECTION: CERTS  —  Certificaciones
+  // ================================================================
+
+  const CERTIFICATIONS = [
+  {
+    name: 'Participación en la Feria de Innovación y Sostenibilidad (INNOVASOST 2025)',
+    issuer: 'PUCE Esmeraldas',
+    year: 2025
+  },
+  {
+    name: 'Tech Tiger Code',
+    issuer: 'Universidad Tecnológica Empresarial de Guayaquil',
+    year: 2025
+  },
+  {
+    name: 'Instructor de Curso Vacacional de Robótica y Deportes',
+    issuer: 'PUCE Esmeraldas',
+    year: 2026
+  },
+  {
+    name: 'Oracle Cloud Infrastructure 2025 Certified Generative AI Professional',
+    issuer: 'Oracle',
+    year: 2025
+  }
+];
+
+  // ================================================================
+  //  ✎  SECTION: CONTACT  —  Redes y enlaces
+  // ================================================================
+
+  const CONTACTS = [
+    { label: 'LINKEDIN', value: 'linkedin.com/in/' + CONFIG.linkedinUser, href: 'https://linkedin.com/in/' + CONFIG.linkedinUser },
+    { label: 'GITHUB',  value: 'github.com/' + CONFIG.githubUser,        href: 'https://github.com/' + CONFIG.githubUser },
+    { label: 'EMAIL',   value: CONFIG.email,                             href: 'mailto:' + CONFIG.email },
+    { label: 'WEB',     value: CONFIG.website,                           href: 'https://' + CONFIG.website }
+  ];
+
+  // ================================================================
+  //  FIN DE LA CONFIGURACIÓN —  NO EDITES DE AQUÍ EN ADELANTE
+  //  a menos que quieras modificar la lógica del terminal.
+  // ================================================================
+
+
+  // ================================================================
+  //  TERMINAL ENGINE  —  Versión simplificada y robusta
+  //  Toda la lógica en un solo objeto para evitar problemas de this.
+  // ================================================================
+
+  let term = {}; // se llena en init()
+
+  function initTerminal() {
+
+    const outputEl = document.getElementById('terminal-output');
+    const inputEl  = document.getElementById('terminal-input');
+
+    if (!outputEl || !inputEl) {
+      console.error('Terminal: no se encontraron los elementos del DOM');
+      return;
+    }
+
+    // ─── Estado ────────────────────────────────────────────────
+    const state = {
+      history    : [],
+      historyIdx : -1,
+      commands   : {},
+      cwd        : '~',
+      booted     : false,
+      typing     : false,  // bloquea input durante animaciones
+    };
+
+    // ─── Helpers de output ─────────────────────────────────────
+    function esc(str) {
+      return str.replace(/[&<>"']/g, function(c) {
+        return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#039;' }[c];
+      });
+    }
+
+    function println(text, cls) {
+      const div = document.createElement('div');
+      if (cls) div.className = 'line-output ' + cls;
+      div.innerHTML = text;
+      outputEl.appendChild(div);
+    }
+
+    function printlnText(text, cls) {
+      const div = document.createElement('div');
+      if (cls) div.className = 'line-output ' + cls;
+      div.textContent = text;
+      outputEl.appendChild(div);
+    }
+
+    function appendHTML(html, cls) {
+      const div = document.createElement('div');
+      if (cls) div.className = 'line-output ' + cls;
+      div.innerHTML = html;
+      outputEl.appendChild(div);
+    }
+
+    function appendEl(el) {
+      outputEl.appendChild(el);
+    }
+
+    function scrollDown() {
+      outputEl.scrollTop = outputEl.scrollHeight;
+    }
+
+    function renderPrompt() {
+      const div = document.createElement('div');
+      div.className = 'line-prompt';
+      div.innerHTML =
+        '<span class="user">abel</span>' +
+        '<span class="at">@</span>' +
+        '<span class="host">portfolio</span>' +
+        '<span class="sep">:</span>' +
+        '<span class="path">' + state.cwd + '</span>' +
+        '<span class="sigil"> $ </span>';
+      outputEl.appendChild(div);
+    }
+
+    function renderCommandLine(raw) {
+      const div = document.createElement('div');
+      div.className = 'line-prompt';
+      div.innerHTML =
+        '<span class="user">abel</span>' +
+        '<span class="at">@</span>' +
+        '<span class="host">portfolio</span>' +
+        '<span class="sep">:</span>' +
+        '<span class="path">' + state.cwd + '</span>' +
+        '<span class="sigil"> $ </span>' +
+        '<span class="line-command">' + esc(raw) + '</span>';
+      outputEl.appendChild(div);
+    }
+
+    function clearScreen() {
+      outputEl.innerHTML = '';
+      renderPrompt();
+    }
+
+    // ─── Parse ─────────────────────────────────────────────────
+    function parse(raw) {
+      var trimmed = raw.trim();
+      if (!trimmed) return null;
+
+      var tokens = [];
+      var i = 0;
+      var current = '';
+      var quote = null;
+
+      while (i < trimmed.length) {
+        var ch = trimmed[i];
+        if (quote) {
+          if (ch === quote) { quote = null; }
+          else { current += ch; }
+        } else if (ch === '"' || ch === "'") {
+          quote = ch;
+        } else if (ch === ' ') {
+          if (current) { tokens.push(current); current = ''; }
+        } else {
+          current += ch;
+        }
+        i++;
+      }
+      if (current) tokens.push(current);
+
+      if (!tokens.length) return null;
+      return { cmd: tokens[0].toLowerCase(), args: tokens.slice(1) };
+    }
+
+    // ─── Dispatch ──────────────────────────────────────────────
+    function dispatch(raw) {
+      var parts = parse(raw);
+      if (!parts) { renderPrompt(); return; }
+
+      var cmd = parts.cmd;
+      var args = parts.args;
+
+      // Easter eggs primero
+      if (cmd === 'sl') {
+        printlnText('¿Quisiste decir "ls"? 😉', 'yellow');
+        renderPrompt(); return;
+      }
+      if (cmd === 'vim' || cmd === 'vi' || cmd === 'nano') {
+        printlnText('Este es un terminal de portafolio, no un editor. Usa "cat" para leer archivos.', 'yellow');
+        renderPrompt(); return;
+      }
+      if (cmd === 'rm' || args.indexOf('rf') !== -1 || raw.indexOf('rm -rf /') !== -1) {
+        printlnText('rm: no puedes eliminar archivos del portafolio 🛡️', 'red');
+        renderPrompt(); return;
+      }
+      if (cmd === 'hola') {
+        printlnText('¡Hola! 👋  Escribe "help" para ver qué puedo hacer.', 'green');
+        renderPrompt(); return;
+      }
+      if (cmd === 'cowsay') {
+        printlnText(
+  '  _______\n'+
+  '< mooo! >\n'+
+  '  -------\n'+
+  '         \\   ^__^\n'+
+  '          \\  (oo)\\_______\n'+
+  '             (__)\\       )\\/\\\n'+
+  '                 ||----w |\n'+
+  '                 ||     ||', 'yellow');
+        renderPrompt(); return;
+      }
+      if (cmd === 'matrix') {
+        printlnText('Iniciando Matrix... (esto es solo un portafolio, no una simulación 😎)', 'green');
+        state.typing = true;
+        var count = 0;
+        var chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノ';
+        var rain = setInterval(function() {
+          if (count++ > 40) { clearInterval(rain); state.typing = false; return; }
+          var line = '';
+          for (var j = 0; j < 40; j++) line += chars[Math.floor(Math.random() * chars.length)];
+          printlnText(line, 'green');
+          scrollDown();
+        }, 50);
+        setTimeout(function() { renderPrompt(); }, 2400);
+        return;
+      }
+
+      // Comandos registrados
+      if (state.commands[cmd]) {
+        state.commands[cmd].handler(args);
+      } else {
+        println('bash: ' + esc(cmd) + ': command not found', 'red');
+        renderPrompt();
+      }
+    }
+
+    // ─── Submit ────────────────────────────────────────────────
+    function submit() {
+      if (!state.booted || state.typing) return;
+
+      var raw = inputEl.value;
+
+      renderCommandLine(raw);
+
+      if (raw.trim()) {
+        state.history.push(raw);
+        state.historyIdx = state.history.length;
+        dispatch(raw);
+      } else {
+        renderPrompt();
+      }
+
+      inputEl.value = '';
+      scrollDown();
+    }
+
+    // ─── Historial ─────────────────────────────────────────────
+    function historyPrev() {
+      if (!state.history.length) return;
+      if (state.historyIdx > 0) {
+        state.historyIdx--;
+        inputEl.value = state.history[state.historyIdx];
+      }
+    }
+
+    function historyNext() {
+      if (state.historyIdx < state.history.length - 1) {
+        state.historyIdx++;
+        inputEl.value = state.history[state.historyIdx];
+      } else {
+        state.historyIdx = state.history.length;
+        inputEl.value = '';
+      }
+    }
+
+    // ─── Autocomplete ──────────────────────────────────────────
+    function autocomplete() {
+      var val = inputEl.value;
+      if (!val) return;
+
+      var names = Object.keys(state.commands).filter(function(c) {
+        return c.indexOf(val) === 0;
+      });
+      if (names.length === 1) {
+        inputEl.value = names[0] + ' ';
+      } else if (names.length > 1) {
+        renderCommandLine(val);
+        printlnText(names.join('    '), 'gray');
+        renderPrompt();
+        scrollDown();
+      }
+    }
+
+    // ─── Registrar comandos ────────────────────────────────────
+    function register(name, handler, helpText) {
+      state.commands[name] = { handler: handler, help: helpText || name };
+    }
+
+    // ─── Boot sequence ─────────────────────────────────────────
+    function boot() {
+      var lines = [
+        { text: '[  OK  ] Initializing kernel modules...',         cls: 'green' },
+        { text: '[  OK  ] Loading terminal services...',           cls: 'green' },
+        { text: '[  OK  ] Mounting filesystem...',                 cls: 'green' },
+        { text: '[  OK  ] Starting network interfaces...',         cls: 'green' },
+        { text: '[  OK  ] Connecting to GitHub remote...',         cls: 'green' },
+        { text: '[  OK  ] Establishing secure shell...',           cls: 'green' },
+        { text: '',                                                cls: '' },
+        { text: 'Welcome to Abel Avila - Terminal Portfolio v2.0', cls: 'cyan' },
+        { text: 'Type "help" to see available commands.',          cls: 'gray' },
+        { text: '',                                                cls: '' },
+      ];
+
+      var idx = 0;
+      inputEl.disabled = true;
+
+      function next() {
+        if (idx >= lines.length) {
+          state.booted = true;
+          renderPrompt();
+          inputEl.disabled = false;
+          inputEl.focus();
+          return;
+        }
+        var line = lines[idx++];
+        var div = document.createElement('div');
+        if (line.cls) div.className = 'line-output ' + line.cls;
+        div.textContent = line.text;
+        outputEl.appendChild(div);
+        scrollDown();
+        setTimeout(next, 70 + Math.random() * 80);
+      }
+      next();
+    }
+
+
+    // ============================================================
+    //  REGISTRAR COMANDOS
+    // ============================================================
+
+    // ─── help ──────────────────────────────────────────────────
+    register('help', function(args) {
+      var cmds = [
+        ['about',         'Mostrar información del perfil'],
+        ['banner',        'Mostrar ASCII art del nombre'],
+        ['cat',           'Leer un archivo (certifications, about, contact)'],
+        ['certifications','Listar certificaciones'],
+        ['clear',         'Limpiar la terminal'],
+        ['contact',       'Mostrar información de contacto'],
+        ['date',          'Mostrar fecha y hora actual'],
+        ['echo',          'Repetir texto'],
+        ['email',         'Mostrar correo electrónico'],
+        ['github',        'Abrir perfil de GitHub'],
+        ['help',          'Mostrar esta ayuda'],
+        ['history',       'Mostrar historial de comandos'],
+        ['linkedin',      'Abrir perfil de LinkedIn'],
+        ['ls',            'Listar proyectos (ls -la para detalle)'],
+        ['neofetch',      'Mostrar perfil estilo neofetch'],
+        ['ping',          'Probar conexión con contactos'],
+        ['projects',      'Listar proyectos activos'],
+        ['pwd',           'Mostrar directorio actual'],
+        ['repo',          'Abrir repositorio de GitHub'],
+        ['sudo',          'Ejecutar comando como superusuario'],
+        ['uname',         'Mostrar información del sistema'],
+        ['uptime',        'Mostrar tiempo en línea'],
+        ['whoami',        'Mostrar nombre de usuario'],
+        ['whois',         'Mostrar información detallada del autor'],
+      ];
+      var html = '<div class="help-grid">';
+      for (var i = 0; i < cmds.length; i++) {
+        html += '<span class="cmd">' + cmds[i][0] + '</span><span class="desc">' + cmds[i][1] + '</span>';
+      }
+      html += '</div>';
+      appendHTML(html);
+      renderPrompt();
+    });
+
+    // ─── clear ─────────────────────────────────────────────────
+    register('clear', function() { clearScreen(); });
+
+    // ─── whoami ────────────────────────────────────────────────
+    register('whoami', function() {
+      printlnText(CONFIG.name, 'green');
+      renderPrompt();
+    });
+
+    // ─── whois ─────────────────────────────────────────────────
+    register('whois', function() {
+      printlnText('┌─────────────────────────────────────────────┐', 'green');
+      printlnText('│ ' + CONFIG.name + spaces(44 - CONFIG.name.length) + '│', 'green');
+      printlnText('├─────────────────────────────────────────────┤', 'green');
+      printlnText('│ Title : ' + CONFIG.title + spaces(36 - CONFIG.title.length) + '│', 'cyan');
+      printlnText('│ Email : ' + CONFIG.email + spaces(36 - CONFIG.email.length) + '│', 'white');
+      printlnText('│ Loc   : ' + CONFIG.location + spaces(36 - CONFIG.location.length) + '│', 'white');
+      printlnText('│ Work  : ' + CONFIG.company + spaces(36 - CONFIG.company.length) + '│', 'white');
+      printlnText('└─────────────────────────────────────────────┘', 'green');
+      renderPrompt();
+    });
+
+    function spaces(n) { var s=''; for(var i=0;i<n;i++)s+=' '; return s; }
+
+    // ─── banner ────────────────────────────────────────────────
+    register('banner', function() {
+      printlnText(CONFIG.asciiArt.join('\n'), 'green');
+      printlnText('', '');
+      printlnText(CONFIG.name, 'green');
+      printlnText('────────────────────────────────────────', 'gray');
+      renderPrompt();
+    });
+
+    // ─── about ─────────────────────────────────────────────────
+    register('about', function() {
+      printlnText(CONFIG.name, 'green');
+      printlnText(CONFIG.title, 'cyan');
+      printlnText('────────────────────────────────────────', 'gray');
+      for (var i = 0; i < CONFIG.bio.length; i++) {
+        printlnText(CONFIG.bio[i], 'white');
+      }
+      renderPrompt();
+    });
+
+    // ─── ls ────────────────────────────────────────────────────
+    register('ls', function(args) {
+      var isLong = args.indexOf('-la') !== -1 || args.indexOf('-l') !== -1 || args.indexOf('-a') !== -1;
+      var total = PROJECTS.length;
+
+      if (isLong) {
+        printlnText('total ' + total, 'gray');
+        for (var i = 0; i < PROJECTS.length; i++) {
+          var p = PROJECTS[i];
+          var row = document.createElement('div');
+          row.className = 'ls-row';
+          var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+          var d = new Date(2025, Math.floor(Math.random()*12), Math.floor(Math.random()*28)+1);
+          var mtime = months[d.getMonth()] + ' ' + String(d.getDate()).padStart(2,'0') + ' ' + d.getFullYear();
+          row.innerHTML =
+            '<span class="perms">' + p.perms + '</span>' +
+            '<span class="links">1</span>' +
+            '<span class="owner">' + p.owner + '</span>' +
+            '<span class="group">' + p.group + '</span>' +
+            '<span class="size">' + p.size + '</span>' +
+            '<span class="mtime">' + mtime + '</span>' +
+            '<span class="name">' + p.name + '</span>';
+          appendEl(row);
+        }
+      } else {
+        var cols = 3;
+        var rows = Math.ceil(total / cols);
+        for (var r = 0; r < rows; r++) {
+          var line = document.createElement('div');
+          line.style.display = 'flex';
+          line.style.gap = '20px';
+          for (var c = 0; c < cols; c++) {
+            var idx = r + c * rows;
+            if (idx < total) {
+              var name = PROJECTS[idx].name;
+              var color = 'green';
+              if (name.indexOf('.sh') !== -1 || name.indexOf('.py') !== -1) color = 'green';
+              else if (name.indexOf('.md') !== -1) color = 'cyan';
+              else if (name.indexOf('.conf') !== -1 || name.indexOf('.yml') !== -1) color = 'yellow';
+              var span = document.createElement('span');
+              span.style.color = 'var(--' + color + ')';
+              span.textContent = name + '                    '.substring(0, 30 - name.length);
+              line.appendChild(span);
+            }
+          }
+          appendEl(line);
+        }
+      }
+      renderPrompt();
+    });
+
+    // ─── projects ──────────────────────────────────────────────
+    register('projects', function() {
+      printlnText('▶  Proyectos activos:', 'cyan');
+      printlnText('', '');
+      for (var i = 0; i < PROJECTS.length; i++) {
+        var p = PROJECTS[i];
+        println('<span class="hl">' + p.name + '</span>', '');
+        printlnText('  ' + p.desc, 'gray');
+        printlnText('  └─ ' + p.tech, 'cyan');
+        println('  └─ <a href="' + p.url + '" target="_blank" style="color:var(--cyan)">[ Ver en GitHub ]</a>', '');
+        printlnText('', '');
+      }
+      renderPrompt();
+    });
+
+    // ─── cat ───────────────────────────────────────────────────
+    register('cat', function(args) {
+      if (!args.length) {
+        printlnText('cat: falta un argumento. Usar: cat <archivo>', 'red');
+        printlnText('Archivos: certifications, about, contact, banner', 'gray');
+        renderPrompt();
+        return;
+      }
+      var file = args.join(' ').toLowerCase();
+
+      if (file.indexOf('certification') !== -1) {
+        printlnText('# /etc/certifications.txt', 'gray');
+        printlnText('# Certificaciones activas', 'gray');
+        printlnText('', '');
+        for (var i = 0; i < CERTIFICATIONS.length; i++) {
+          var c = CERTIFICATIONS[i];
+          var div = document.createElement('div');
+          div.className = 'cert-line';
+          div.innerHTML =
+            '<span class="name">' + c.name + '</span>' +
+            '<span class="issuer"> — ' + c.issuer + '</span>' +
+            '<span class="year"> (' + c.year + ')</span>';
+          appendEl(div);
+        }
+        renderPrompt();
+
+      } else if (file === 'about' || file.indexOf('about') !== -1) {
+        printlnText('# ~/about', 'gray');
+        printlnText('', '');
+        printlnText(CONFIG.name, 'green');
+        printlnText(CONFIG.title, 'cyan');
+        printlnText('────────────────────────────────────────', 'gray');
+        for (var i = 0; i < CONFIG.bio.length; i++) {
+          printlnText(CONFIG.bio[i], 'white');
+        }
+        renderPrompt();
+
+      } else if (file.indexOf('contact') !== -1) {
+        printlnText('# Contactos activos', 'gray');
+        printlnText('', '');
+        for (var i = 0; i < CONTACTS.length; i++) {
+          var ct = CONTACTS[i];
+          println('<span style="color:var(--green)">  ▶ </span><span style="color:var(--cyan)">' + ct.label + ':</span> <span style="color:var(--white)">' + ct.value + '</span>', '');
+        }
+        renderPrompt();
+
+      } else if (file === 'banner' || file === 'ascii' || file === 'art') {
+        printlnText(CONFIG.asciiArt.join('\n'), 'green');
+        renderPrompt();
+
+      } else {
+        printlnText('cat: ' + esc(file) + ': No such file or directory', 'red');
+        renderPrompt();
+      }
+    });
+
+    // ─── ping ──────────────────────────────────────────────────
+    register('ping', function(args) {
+      var target = args.length ? args[0].toLowerCase() : 'all';
+      var targets = [];
+
+      if (target === 'all' || target === 'contact' || target === 'contact_server') {
+        targets = CONTACTS;
+      } else {
+        var match = null;
+        for (var i = 0; i < CONTACTS.length; i++) {
+          if (CONTACTS[i].label.toLowerCase() === target) { match = CONTACTS[i]; break; }
+        }
+        if (match) { targets = [match]; }
+        else {
+          printlnText('ping: ' + esc(target) + ': Name or service not known', 'red');
+          renderPrompt();
+          return;
+        }
+      }
+
+      if (!targets.length) {
+        printlnText('ping: no targets available', 'red');
+        renderPrompt();
+        return;
+      }
+
+      printlnText('PING ' + target + ' (<unknown>) 56(84) bytes of data.', 'gray');
+
+      var sent = 0;
+      var total = targets.length * 3;
+      var seq = 0;
+      state.typing = true;
+
+      function sendPing() {
+        if (seq >= total) {
+          var lostPct = Math.round(((total - sent) / total) * 100);
+          printlnText('', '');
+          printlnText('--- ' + target + ' ping statistics ---', 'gray');
+          printlnText(total + ' packets transmitted, ' + sent + ' received, ' + lostPct + '% packet loss, time ' + (total * 15) + 'ms', 'gray');
+          state.typing = false;
+          renderPrompt();
+          return;
+        }
+
+        var contactIdx = Math.floor(seq / 3);
+        var c = targets[contactIdx];
+        var ms = (15 + Math.random() * 25).toFixed(1);
+        var div = document.createElement('div');
+        div.className = 'ping-line';
+        div.innerHTML =
+          '<span style="color:#888">64 bytes from </span>' +
+          '<span class="ping-label">' + c.label + '=' + c.value + '</span>' +
+          '<span style="color:#888"> seq=' + (seq+1) + ' ttl=64 time=' + ms + ' ms</span>';
+        appendEl(div);
+
+        if (seq % 3 === 2 && c.href) {
+          var linkDiv = document.createElement('div');
+          linkDiv.className = 'ping-line';
+          linkDiv.style.paddingLeft = '16px';
+          linkDiv.innerHTML =
+            '<span class="ping-arrow">↳ </span>' +
+            '<a href="' + c.href + '" target="_blank" style="color:var(--cyan);text-decoration:none">' + c.href + '</a>';
+          appendEl(linkDiv);
+        }
+
+        sent++;
+        seq++;
+        scrollDown();
+        setTimeout(sendPing, 300 + Math.random() * 400);
+      }
+
+      sendPing();
+    });
+
+    // ─── contact ───────────────────────────────────────────────
+    register('contact', function() {
+      printlnText('▶  Información de contacto:', 'cyan');
+      printlnText('', '');
+      for (var i = 0; i < CONTACTS.length; i++) {
+        var c = CONTACTS[i];
+        println('<span style="color:var(--cyan)">  ' + c.label + ':</span>  <span style="color:var(--white)">' + c.value + '</span>', '');
+        if (c.href) {
+          println('  <span style="color:var(--green)">↳</span>  <a href="' + c.href + '" target="_blank" style="color:var(--cyan)">' + c.href + '</a>', '');
+        }
+        printlnText('', '');
+      }
+      renderPrompt();
+    });
+
+    // ─── email ─────────────────────────────────────────────────
+    register('email', function() {
+      println('<a href="mailto:' + CONFIG.email + '" style="color:var(--cyan)">' + CONFIG.email + '</a>', '');
+      renderPrompt();
+    });
+
+    // ─── github ────────────────────────────────────────────────
+    register('github', function() {
+      var url = 'https://github.com/' + CONFIG.githubUser;
+      println('<a href="' + url + '" target="_blank" style="color:var(--cyan)">' + url + '</a>', '');
+      renderPrompt();
+      window.open(url, '_blank');
+    });
+
+    // ─── linkedin ──────────────────────────────────────────────
+    register('linkedin', function() {
+      var url = 'https://linkedin.com/in/' + CONFIG.linkedinUser;
+      println('<a href="' + url + '" target="_blank" style="color:var(--cyan)">' + url + '</a>', '');
+      renderPrompt();
+      window.open(url, '_blank');
+    });
+
+    // ─── repo ──────────────────────────────────────────────────
+    register('repo', function(args) {
+      if (!args.length) {
+        printlnText('repo: falta el nombre del proyecto', 'red');
+        printlnText('Usa: repo <nombre-del-proyecto>', 'gray');
+        renderPrompt();
+        return;
+      }
+      var name = args.join(' ');
+      var match = null;
+      for (var i = 0; i < PROJECTS.length; i++) {
+        if (PROJECTS[i].name.toLowerCase().indexOf(name.toLowerCase()) !== -1) {
+          match = PROJECTS[i]; break;
+        }
+      }
+      if (match) {
+        println('<a href="' + match.url + '" target="_blank" style="color:var(--cyan)">' + match.url + '</a>', '');
+        window.open(match.url, '_blank');
+      } else {
+        printlnText('repo: "' + name + '" no encontrado. Usa "projects" o "ls" para ver disponibles.', 'red');
+      }
+      renderPrompt();
+    });
+
+    // ─── certifications ────────────────────────────────────────
+    register('certifications', function() {
+      printlnText('▶  Certificaciones:', 'cyan');
+      printlnText('', '');
+      for (var i = 0; i < CERTIFICATIONS.length; i++) {
+        var c = CERTIFICATIONS[i];
+        var div = document.createElement('div');
+        div.className = 'cert-line';
+        div.innerHTML =
+          '<span class="name">' + c.name + '</span>' +
+          '<span class="issuer"> — ' + c.issuer + '</span>' +
+          '<span class="year"> (' + c.year + ')</span>';
+        appendEl(div);
+      }
+      renderPrompt();
+    });
+
+    // ─── date ──────────────────────────────────────────────────
+    register('date', function() {
+      printlnText(new Date().toString(), 'cyan');
+      renderPrompt();
+    });
+
+    // ─── echo ──────────────────────────────────────────────────
+    register('echo', function(args) {
+      printlnText(args.join(' '), 'white');
+      renderPrompt();
+    });
+
+    // ─── pwd ───────────────────────────────────────────────────
+    register('pwd', function() {
+      printlnText('/home/abel' + (state.cwd === '~' ? '' : '/' + state.cwd), 'cyan');
+      renderPrompt();
+    });
+
+    // ─── history ───────────────────────────────────────────────
+    register('history', function() {
+      for (var i = 0; i < state.history.length; i++) {
+        var num = String(i + 1);
+        while (num.length < 4) num = ' ' + num;
+        printlnText('  ' + num + '  ' + state.history[i], 'gray');
+      }
+      renderPrompt();
+    });
+
+    // ─── neofetch ──────────────────────────────────────────────
+    register('neofetch', function() {
+      var art = CONFIG.asciiArt.slice(0, 3).join('\n');
+      printlnText(art, 'green');
+      printlnText('', '');
+      var info = [
+        ['User',          CONFIG.name],
+        ['Hostname',      'portfolio'],
+        ['OS',            'Linux 6.8.0-arch1-1 x86_64'],
+        ['Shell',         'bash 5.2.37'],
+        ['Uptime',        '2 hours, 15 mins'],
+        ['Packages',      String(PROJECTS.length + CERTIFICATIONS.length + 42)],
+        ['Resolution',    window.innerWidth + 'x' + window.innerHeight],
+        ['WM',            'Terminal Portfolio'],
+        ['Theme',         'Matrix Green'],
+        ['Terminal',      'xterm-256color'],
+        ['CPU',           'Intel Core i9 Abstract @ 4.20GHz'],
+        ['GPU',           'ASCII Art Accelerated'],
+        ['Memory',        '16GB / 32GB'],
+      ];
+      var html = '<div class="neofetch-grid">';
+      for (var i = 0; i < info.length; i++) {
+        html += '<span class="key">' + info[i][0] + '</span><span class="val">' + info[i][1] + '</span>';
+      }
+      html += '</div>';
+      appendHTML(html);
+      renderPrompt();
+    });
+
+    // ─── sudo ──────────────────────────────────────────────────
+    register('sudo', function(args) {
+      if (!args.length) {
+        printlnText('sudo: faltan argumentos', 'red');
+        renderPrompt();
+        return;
+      }
+      var cmd = args[0].toLowerCase();
+      var responses = [
+        '[sudo] contraseña para ' + CONFIG.name + ': ',
+        'Lo siento, intenta de nuevo.',
+        'sudo: 3 intentos incorrectos de contraseña',
+        'Este incidente será reportado.',
+        '( ͡° ͜ʖ ͡°)  nice try.'
+      ];
+      printlnText(responses[Math.floor(Math.random() * responses.length)], 'yellow');
+      if (Math.random() > 0.6) {
+        printlnText("Ejecutando '" + cmd + "' con poderes de root...", 'gray');
+        if (state.commands[cmd]) {
+          state.commands[cmd].handler(args.slice(1));
+          return;
+        }
+      }
+      renderPrompt();
+    });
+
+    // ─── uname ─────────────────────────────────────────────────
+    register('uname', function(args) {
+      var flags = args.join('');
+      if (flags.indexOf('a') !== -1) {
+        printlnText('Linux portfolio 6.8.0-arch1-1 #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux', 'cyan');
+      } else if (flags.indexOf('r') !== -1) {
+        printlnText('6.8.0-arch1-1', 'cyan');
+      } else {
+        printlnText('Linux', 'cyan');
+      }
+      renderPrompt();
+    });
+
+    // ─── uptime ────────────────────────────────────────────────
+    register('uptime', function() {
+      var mins = Math.floor(Math.random() * 180) + 30;
+      var h = Math.floor(mins / 60);
+      var m = mins % 60;
+      printlnText(' up ' + h + ' hour' + (h!==1?'s':'') + ', ' + m + ' minute' + (m!==1?'':''), 'cyan');
+      renderPrompt();
+    });
+
+
+    // ============================================================
+    //  EVENTOS
+    // ============================================================
+
+    inputEl.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        submit();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        historyPrev();
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        historyNext();
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        autocomplete();
+      }
+    });
+
+    document.getElementById('terminal').addEventListener('click', function() {
+      if (!inputEl.disabled) inputEl.focus();
+    });
+
+    // Exponer para debug
+    term = {
+      state: state,
+      clear: clearScreen,
+    };
+
+    // Arrancar
+    boot();
+  }
+
+  // Iniciar cuando el DOM esté listo
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initTerminal);
+  } else {
+    initTerminal();
+  }
+
+  console.log('%cTerminal Portfolio cargado. Escribe "help" para empezar.', 'color: #0f0; font-size: 14px; font-weight: bold;');
+  console.log('%cEdita CONFIG, PROJECTS, CERTIFICATIONS, CONTACTS en el HTML.', 'color: #55ffff; font-size: 12px;');
+</script>
+</body>
+</html>
